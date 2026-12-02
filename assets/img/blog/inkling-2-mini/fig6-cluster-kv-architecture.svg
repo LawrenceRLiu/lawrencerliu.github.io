@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 370" width="900" height="370" style="font-family: 'DejaVu Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+  <defs>
+    <marker id="a6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#6B675E"/>
+    </marker>
+    <marker id="a6-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2B6288"/>
+    </marker>
+    <marker id="a6-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2F7D73"/>
+    </marker>
+    <marker id="a6-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#B58435"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="900" height="370" rx="10" fill="#FAF7F2"/>
+
+  <text x="28" y="34" font-size="14.5" font-weight="700" fill="#262522">ClusterKV — Four-Way Online-Softmax Attention</text>
+  <text x="28" y="53" font-size="10.5" fill="#6B675E">8 full-attention visits · k = 1024 far tokens · B = 32 (max 64) · C_max = 4096 · 64-slot VRAM LRU</text>
+
+  <!-- Query -->
+  <rect x="28" y="152" width="84" height="72" rx="8" fill="#F3EEE4" stroke="#BEB7AA" stroke-width="1.3"/>
+  <text x="70" y="182" text-anchor="middle" font-size="11.5" font-weight="700" fill="#262522">Query q</text>
+  <text x="70" y="200" text-anchor="middle" font-size="9.2" fill="#6B675E">24 heads, FP32</text>
+
+  <!-- Branches -->
+  <path d="M 112 168 L 148 106 L 172 106" fill="none" stroke="#2B6288" stroke-width="1.5" marker-end="url(#a6-b)"/>
+  <path d="M 112 184 L 172 184" fill="none" stroke="#2F7D73" stroke-width="1.5" marker-end="url(#a6-t)"/>
+  <path d="M 112 200 L 148 260 L 172 260" fill="none" stroke="#B58435" stroke-width="1.5" marker-end="url(#a6-o)"/>
+  <path d="M 112 214 L 138 324 L 172 324" fill="none" stroke="#6B675E" stroke-width="1.3" marker-end="url(#a6)"/>
+
+  <!-- 1. Local -->
+  <rect x="178" y="76" width="446" height="60" rx="8" fill="#E7EFF5" stroke="#2B6288" stroke-width="1.3"/>
+  <text x="194" y="99" font-size="11" font-weight="700" fill="#1B4360">1. Local 1,024 Ring (FP16 VRAM)</text>
+  <text x="194" y="118" font-size="9.4" fill="#262522">Dense attention + exact learned relative bias · batch-256 eviction</text>
+
+  <!-- 2. Far-Hot -->
+  <rect x="178" y="150" width="446" height="68" rx="8" fill="#E4F1EE" stroke="#2F7D73" stroke-width="1.6"/>
+  <text x="194" y="173" font-size="11" font-weight="700" fill="#1D5750">2. Far-Hot Exact Clusters (Top-M ≈ 1,024 tokens)</text>
+  <text x="194" y="191" font-size="9.4" fill="#262522">C++ flat-array LRU (~85.6% VRAM hits) · misses dequant-scattered from</text>
+  <text x="194" y="206" font-size="9.1" fill="#6B675E">pinned Host Q8_0 slabs (16.6 MiB / 1K → 4.25 GiB at 256K)</text>
+
+  <!-- 3. Far-Cold -->
+  <rect x="178" y="232" width="446" height="58" rx="8" fill="#F5EDD9" stroke="#B58435" stroke-width="1.3"/>
+  <text x="194" y="254" font-size="11" font-weight="700" fill="#7D581B">3. Far-Cold Summaries (all remaining clusters in VRAM)</text>
+  <text x="194" y="273" font-size="9.4" fill="#262522">Each unselected cluster contributes (k_centroid, v_mean) with +log(n_c)</text>
+
+  <!-- 4. Sink -->
+  <rect x="178" y="302" width="446" height="44" rx="8" fill="#F3EEE4" stroke="#BEB7AA" stroke-width="1.2"/>
+  <text x="194" y="328" font-size="10.5" font-weight="600" fill="#262522">4. Virtual Attention Sink</text>
+  <text x="360" y="328" font-size="9.3" fill="#6B675E">Per-head FP32 sink logit (zero value vector)</text>
+
+  <!-- Merge -->
+  <path d="M 624 106 L 656 106 L 678 182" fill="none" stroke="#2B6288" stroke-width="1.5" marker-end="url(#a6-b)"/>
+  <path d="M 624 184 L 674 196" fill="none" stroke="#2F7D73" stroke-width="1.5" marker-end="url(#a6-t)"/>
+  <path d="M 624 260 L 656 260 L 678 214" fill="none" stroke="#B58435" stroke-width="1.5" marker-end="url(#a6-o)"/>
+  <path d="M 624 324 L 664 324 L 682 232" fill="none" stroke="#6B675E" stroke-width="1.3" marker-end="url(#a6)"/>
+
+  <!-- Fused kernel -->
+  <rect x="684" y="138" width="188" height="132" rx="10" fill="#1B4360"/>
+  <text x="778" y="166" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FAF7F2">Fused CUDA Kernel</text>
+  <text x="778" y="185" text-anchor="middle" font-size="9" fill="#B5D0E4">inkling_cluster_attend_f16</text>
+  <text x="778" y="212" text-anchor="middle" font-size="9.5" fill="#FAF7F2">Single-pass FP32</text>
+  <text x="778" y="228" text-anchor="middle" font-size="9.5" fill="#FAF7F2">4-way online LSE merge</text>
+  <text x="778" y="253" text-anchor="middle" font-size="9.5" font-weight="700" fill="#A7DDD5">3.01 ms / step (8 layers)</text>
+</svg>

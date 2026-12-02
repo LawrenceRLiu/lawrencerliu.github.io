@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 390" width="900" height="390" style="font-family: 'DejaVu Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#6B675E"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2F7D73"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="900" height="390" rx="10" fill="#FAF7F2"/>
+
+  <text x="28" y="34" font-size="14.5" font-weight="700" fill="#262522">Inkling 2 Mini — 24 Physical Blocks, 48 Logical Visits</text>
+  <text x="28" y="53" font-size="10.5" fill="#6B675E">26.07B params (15.46 GiB UD-Q4_K_M) · 128 experts, top-8 · 5:1 SWA (1024) : Full · No RoPE</text>
+
+  <!-- Embed -->
+  <rect x="28" y="132" width="76" height="62" rx="8" fill="#F3EEE4" stroke="#BEB7AA" stroke-width="1.2"/>
+  <text x="66" y="159" text-anchor="middle" font-size="11" font-weight="700" fill="#262522">Embed</text>
+  <text x="66" y="176" text-anchor="middle" font-size="9.5" fill="#6B675E">d = 2304</text>
+
+  <line x1="104" y1="163" x2="132" y2="163" stroke="#6B675E" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Pre-loop -->
+  <rect x="138" y="112" width="154" height="102" rx="9" fill="#E7EFF5" stroke="#2B6288" stroke-width="1.4"/>
+  <text x="215" y="136" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1B4360">Pre-Loop (1×)</text>
+  <text x="215" y="154" text-anchor="middle" font-size="10" fill="#2B6288">blk.0 – blk.5</text>
+  <text x="215" y="176" text-anchor="middle" font-size="9.3" fill="#262522">5 SWA + 1 Full (blk.5)</text>
+  <text x="215" y="194" text-anchor="middle" font-size="9" fill="#6B675E">NVFP4 · 6 visits</text>
+
+  <line x1="292" y1="163" x2="322" y2="163" stroke="#6B675E" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Looped core -->
+  <rect x="328" y="96" width="234" height="134" rx="10" fill="#E4F1EE" stroke="#2F7D73" stroke-width="1.8"/>
+  <text x="445" y="122" text-anchor="middle" font-size="12" font-weight="700" fill="#1D5750">Looped Core (3×)</text>
+  <text x="445" y="140" text-anchor="middle" font-size="10" fill="#2F7D73">blk.6 – blk.17 · 36 of 48 visits (75%)</text>
+  <text x="445" y="164" text-anchor="middle" font-size="9.5" fill="#262522">10 SWA + 2 Full (blk.11, 17) per pass</text>
+  <text x="445" y="182" text-anchor="middle" font-size="9.5" fill="#262522">NVFP4 experts · 6.41 GiB total</text>
+  <text x="445" y="206" text-anchor="middle" font-size="9" fill="#1D5750">Independent KV &amp; 4-tap conv state per pass</text>
+
+  <!-- Loopback arc -->
+  <path d="M 520 96 C 520 68, 370 68, 370 96" fill="none" stroke="#2F7D73" stroke-width="1.7" stroke-dasharray="4,3" marker-end="url(#arr-teal)"/>
+  <text x="445" y="70" text-anchor="middle" font-size="9.3" font-weight="600" fill="#2F7D73">3 passes · rank-64 message gates + AttnRes</text>
+
+  <line x1="562" y1="163" x2="592" y2="163" stroke="#6B675E" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Post-loop -->
+  <rect x="598" y="112" width="164" height="102" rx="9" fill="#F5EDD9" stroke="#B58435" stroke-width="1.4"/>
+  <text x="680" y="136" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7D581B">Post-Loop (1×)</text>
+  <text x="680" y="154" text-anchor="middle" font-size="10" fill="#B58435">blk.18 – blk.23</text>
+  <text x="680" y="176" text-anchor="middle" font-size="9.3" fill="#262522">5 SWA + 1 Full (blk.23)</text>
+  <text x="680" y="194" text-anchor="middle" font-size="9" fill="#6B675E">NVFP4 / Q5K+Q8 · 6 visits</text>
+
+  <line x1="762" y1="163" x2="790" y2="163" stroke="#6B675E" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- LM Head -->
+  <rect x="796" y="132" width="76" height="62" rx="8" fill="#F3EEE4" stroke="#BEB7AA" stroke-width="1.2"/>
+  <text x="834" y="159" text-anchor="middle" font-size="11" font-weight="700" fill="#262522">LM Head</text>
+  <text x="834" y="176" text-anchor="middle" font-size="9.5" fill="#6B675E">V = 200K</text>
+
+  <!-- Taps to DSpark -->
+  <path d="M 272 214 L 272 284 L 306 284" fill="none" stroke="#6D5587" stroke-width="1.3" stroke-dasharray="3,3"/>
+  <path d="M 412 230 L 412 256" fill="none" stroke="#6D5587" stroke-width="1.3" stroke-dasharray="3,3"/>
+  <path d="M 480 230 L 480 256" fill="none" stroke="#6D5587" stroke-width="1.3" stroke-dasharray="3,3"/>
+  <path d="M 776 163 L 776 284 L 584 284" fill="none" stroke="#6D5587" stroke-width="1.3" stroke-dasharray="3,3"/>
+
+  <!-- DSpark -->
+  <rect x="306" y="256" width="278" height="54" rx="8" fill="#EFEBF5" stroke="#6D5587" stroke-width="1.4"/>
+  <text x="445" y="277" text-anchor="middle" font-size="11" font-weight="700" fill="#4B3860">DSpark Drafter (481 MiB Q8_0)</text>
+  <text x="445" y="295" text-anchor="middle" font-size="9.3" fill="#6D5587">3 DFlash layers + Markov RNN · taps (v5, v23, v41, v48)</text>
+
+  <!-- Clean footer strip (no nested boxes) -->
+  <line x1="28" y1="334" x2="872" y2="334" stroke="#E4DDD0" stroke-width="1.2"/>
+  <text x="28" y="357" font-size="9.5" font-weight="700" fill="#1B4360">No RoPE + rel_extent = 1024</text>
+  <text x="28" y="373" font-size="9" fill="#6B675E">Far keys are strictly position-invariant</text>
+
+  <text x="325" y="357" font-size="9.5" font-weight="700" fill="#1D5750">24 Q / 8 KV GQA · 4-tap short convs</text>
+  <text x="325" y="373" font-size="9" fill="#6B675E">8 full-attn visits total · learned per-head sinks</text>
+
+  <text x="635" y="357" font-size="9.5" font-weight="700" fill="#7D581B">14.1 GiB experts vs 10 GiB VRAM</text>
+  <text x="635" y="373" font-size="9" fill="#6B675E">384 expert evaluations per generated token</text>
+</svg>
