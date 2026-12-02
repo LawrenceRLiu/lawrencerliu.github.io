@@ -68,24 +68,15 @@ _styles: |
   .post-content table th {
     border-bottom: 1.5px solid var(--global-divider-color);
   }
-  .draft-placeholder {
-    border-left: 3px solid #b58435;
-    background: rgba(181, 132, 53, 0.08);
-    padding: 0.9rem 1.1rem;
-    border-radius: 6px;
-    margin: 1.3rem 0;
-    font-size: 0.94rem;
-    line-height: 1.68;
-  }
 ---
 
-{% include figure.liquid loading="eager" path="assets/img/blog/inkling-2-mini/hero-tinyloop.jpg" class="img-fluid" avoid_scaling=true zoomable=true alt="Minimalist risograph editorial illustration of an isometric GPU die, memory slabs, and a three-loop calligraphy ribbon on warm cream paper" %}
+{% include figure.liquid loading="eager" path="assets/img/blog/inkling-2-mini/hero-tinyloop.jpg" class="img-fluid" avoid_scaling=true zoomable=true alt="Minimalist risograph editorial illustration of a cutaway desktop gaming PC with a triple-fan GPU, RAM sticks, and looping ink ribbons on warm cream paper" %}
 
 Running a strong reasoning model locally on a single desktop GPU usually forces a quick compromise. Either you drop down to a smaller model that fits inside VRAM, or you offload a larger Mixture-of-Experts checkpoint to system RAM and live with single-digit token rates.
 
 When Thinking Machines Lab released Inkling 2 Mini, it looked like a fun project to hack on over Thanksgiving break. The `UD-Q4_K_M` GGUF checkpoint is 15.46 GiB (26.07B parameters total), ships with a tiny speculative drafter called DSpark, and has a handful of architectural quirks that general-purpose engines do not really exploit. On my desktop's 10 GiB RTX 3080, stock `llama.cpp` ran it at 6.3 tok/s. After hand-tuning layer placement, `llama.cpp` topped out around 28 tok/s and 12K context, and turning on speculative decoding barely moved the needle.
 
-Just for fun over the long weekend, I built **TinyLoop**—a casual custom batch-size-1 inference engine tailored specifically to Inkling 2 Mini. Using that same untouched `UD-Q4_K_M` file on the same 10 GiB RTX 3080, it reaches 70+ tok/s on math reasoning, ~50 tok/s on multi-turn agentic coding, and up to 256K context, with output distributions close to a dense FP16 KV oracle.
+Just for fun over the long weekend, I built [**TinyLoop**](https://github.com/LawrenceRLiu/TinyLoop)—a casual custom batch-size-1 inference engine tailored specifically to Inkling 2 Mini. Using that same untouched `UD-Q4_K_M` file on the same 10 GiB RTX 3080, it reaches 70+ tok/s on math reasoning, ~50 tok/s on multi-turn agentic coding, and up to 256K context, with output distributions close to a dense FP16 KV oracle.
 
 ---
 
@@ -334,10 +325,6 @@ All final benchmarks below use the unified 256K deployment profile (`--expert-ca
 
 ### Math Reasoning: AIME 2026
 
-<div class="draft-placeholder">
-  <strong>Draft Note:</strong> A full 30-problem AIME 2026 pass on the final binary will replace the partial slices below in the next revision. For now, we report the fresh 3-problem × 3-rep benchmark on the final build alongside 4 long-context AIME problems (17K–32K output tokens) run through <code>tinyloop-serve</code>.
-</div>
-
 On the standard 3-problem × 3-repetition AIME 2026 slice (`20261202T083329Z-inkling-3ccd38c4`, 1 discarded 32-token warm-up, 32K natural-stop cap), the final 256K engine averages **75.44 tok/s pooled steady decode** (76.97 median, 80.23 p90) and **71.91 tok/s aggregate E2E** with **9/9 (100% pass@1, 100% pass@3)**—2.71× faster decode and 2.64× faster E2E than tuned 12-loop `llama.cpp` (27.85 decode / 27.20 E2E):
 
 | AIME 2026 (3×3, unified 256K profile) | Prompt | Mean output | Steady decode | Overall E2E | GPU expert hit | Mean tok/step | Accuracy |
@@ -396,6 +383,6 @@ As expected, harder-to-draft coding and tool-calling turns decode slower than AI
 
 Three practical lessons stood out across both hillclimbs. First, layer-level offloading wastes a huge amount of VRAM on MoE models; caching individual experts with Decaying-LFU and coalescing GPU reads across speculative verify batches turned DSpark from a wash into a 2.5–3× speedup. Second, offline cache simulations can be misleading once DDR4 memory bandwidth and launch overhead enter the picture—our linear expert predictor cut simulated misses by 60–66% and barely moved wall-clock speed. Third, paying attention to architectural details like Inkling 2 Mini's lack of RoPE and bounded 1,024-token relative bias made position-invariant ClusterKV and `O(1)`-VRAM Far/Near prefill simpler, faster, and closer to FP16 than dense `Q8_0` KV.
 
-*[Placeholder: repository link, reproduction commands, and full 30-problem AIME table to be finalized in the next revision.]*
+The full code, CUDA kernels, experiment logs, and reproduction instructions are available on GitHub at [github.com/LawrenceRLiu/TinyLoop](https://github.com/LawrenceRLiu/TinyLoop). After building the C++/CUDA extension, you can start the local OpenAI-compatible server in the 256K profile with `uv run --locked tinyloop-serve`.
 
 [^steady]: **Steady decode convention:** Every benchmark runs at concurrency 1 and first discards one 32-token warm-up request. On each measured request, *steady decode* also excludes the first 16 decode steps (so one-time per-request CUDA graph capture and initial cache warm-up do not skew short requests) and divides all remaining generated tokens by synchronized forward-call time across those steps. *Pooled steady decode* sums included tokens and included decode milliseconds across all requests in a repetition before dividing. Full-request decode and end-to-end (E2E) rates include prefill and every decode step.
