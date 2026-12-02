@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 156" width="900" height="156" style="font-family: 'DejaVu Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+  <defs>
+    <clipPath id="bar-clip">
+      <rect x="28.0" y="48" width="844.0" height="42" rx="9"/>
+    </clipPath>
+    <pattern id="free-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#D7D0C2" stroke-width="2"/>
+    </pattern>
+  </defs>
+
+  <rect x="0" y="0" width="900" height="156" rx="10" fill="#FAF7F2"/>
+
+  <!-- Header -->
+  <text x="28" y="29" font-size="13" font-weight="700" fill="#262522">RTX 3080 10 GiB VRAM Budget — Before Full-Attention KV</text>
+  <text x="772" y="29" text-anchor="end" font-size="10" fill="#6B675E">8.39 GiB used ·</text>
+  <text x="872" y="29" text-anchor="end" font-size="10" font-weight="700" fill="#2F7D73">1.61 GiB left</text>
+
+  <!-- Main 10 GiB storage bar -->
+  <g clip-path="url(#bar-clip)">
+    <rect x="28.0" y="48" width="506.4" height="42" fill="#2B6288"/>
+    <rect x="534.4" y="48" width="108.0" height="42" fill="#5E8CAE"/>
+    <line x1="534.4" y1="48" x2="534.4" y2="90" stroke="#FAF7F2" stroke-width="1.6"/>
+    <rect x="642.4" y="48" width="46.4" height="42" fill="#7A6394"/>
+    <line x1="642.4" y1="48" x2="642.4" y2="90" stroke="#FAF7F2" stroke-width="1.6"/>
+    <rect x="688.9" y="48" width="38.0" height="42" fill="#C49545"/>
+    <line x1="688.9" y1="48" x2="688.9" y2="90" stroke="#FAF7F2" stroke-width="1.6"/>
+    <rect x="726.8" y="48" width="9.3" height="42" fill="#5C9A91"/>
+    <line x1="726.8" y1="48" x2="726.8" y2="90" stroke="#FAF7F2" stroke-width="1.6"/>
+    <rect x="736.1" y="48" width="135.9" height="42" fill="#EFEAE0"/>
+    <rect x="736.1" y="48" width="135.9" height="42" fill="url(#free-hatch)" opacity="0.65"/>
+    <line x1="736.1" y1="48" x2="736.1" y2="90" stroke="#FAF7F2" stroke-width="1.8"/>
+  </g>
+  <rect x="28.0" y="48" width="844.0" height="42" rx="9" fill="none" stroke="#CFC7B8" stroke-width="1.2"/>
+
+  <!-- Inside labels -->
+  <text x="281.2" y="66" text-anchor="middle" font-size="10.2" font-weight="700" fill="#FAF7F2">Expert cache</text>
+  <text x="281.2" y="81" text-anchor="middle" font-size="9.1" fill="#FAF7F2" opacity="0.92">6.00 GiB</text>
+  <text x="588.4" y="66" text-anchor="middle" font-size="10.2" font-weight="700" fill="#FAF7F2">Attn &amp; embed</text>
+  <text x="588.4" y="81" text-anchor="middle" font-size="9.1" fill="#FAF7F2" opacity="0.92">1.28 GiB</text>
+  <text x="804.1" y="66" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2F7D73">1.61 GiB left</text>
+  <text x="804.1" y="81" text-anchor="middle" font-size="8.7" fill="#6B675E">8 Full KV + OS</text>
+
+  <!-- Scale ticks -->
+  <line x1="28.0" y1="92" x2="28.0" y2="96" stroke="#DDD6C8" stroke-width="1.1"/>
+  <text x="28.0" y="108" text-anchor="start" font-size="8.6" fill="#6B675E">0 GiB</text>
+  <line x1="196.8" y1="92" x2="196.8" y2="96" stroke="#DDD6C8" stroke-width="1.1"/>
+  <text x="196.8" y="108" text-anchor="middle" font-size="8.6" fill="#6B675E">2 GiB</text>
+  <line x1="365.6" y1="92" x2="365.6" y2="96" stroke="#DDD6C8" stroke-width="1.1"/>
+  <text x="365.6" y="108" text-anchor="middle" font-size="8.6" fill="#6B675E">4 GiB</text>
+  <line x1="534.4" y1="92" x2="534.4" y2="96" stroke="#DDD6C8" stroke-width="1.1"/>
+  <text x="534.4" y="108" text-anchor="middle" font-size="8.6" fill="#6B675E">6 GiB</text>
+  <line x1="703.2" y1="92" x2="703.2" y2="96" stroke="#DDD6C8" stroke-width="1.1"/>
+  <text x="703.2" y="108" text-anchor="middle" font-size="8.6" fill="#6B675E">8 GiB</text>
+  <line x1="872.0" y1="92" x2="872.0" y2="96" stroke="#DDD6C8" stroke-width="1.1"/>
+  <text x="872.0" y="108" text-anchor="end" font-size="8.6" fill="#6B675E">10 GiB</text>
+
+  <!-- Clean dot legend for all 6 buckets -->
+  <g transform="translate(28, 136)" font-size="9.2">
+    <rect x="0" y="-8" width="9" height="9" rx="2" fill="#2B6288"/>
+    <text x="14" y="0" fill="#262522">Expert cache <tspan fill="#6B675E">6.00</tspan></text>
+
+    <rect x="144" y="-8" width="9" height="9" rx="2" fill="#5E8CAE"/>
+    <text x="158" y="0" fill="#262522">Attn &amp; embed <tspan fill="#6B675E">1.28</tspan></text>
+
+    <rect x="296" y="-8" width="9" height="9" rx="2" fill="#7A6394"/>
+    <text x="310" y="0" fill="#262522">DSpark <tspan fill="#6B675E">0.55</tspan></text>
+
+    <rect x="406" y="-8" width="9" height="9" rx="2" fill="#C49545"/>
+    <text x="420" y="0" fill="#262522">CUDA graphs <tspan fill="#6B675E">0.45</tspan></text>
+
+    <rect x="546" y="-8" width="9" height="9" rx="2" fill="#5C9A91"/>
+    <text x="560" y="0" fill="#262522">40 SWA KV <tspan fill="#6B675E">0.11</tspan></text>
+
+    <rect x="684" y="-8" width="9" height="9" rx="2" fill="#EFEAE0" stroke="#BFB7A8" stroke-width="1"/>
+    <text x="698" y="0" fill="#2F7D73" font-weight="700">Left <tspan fill="#6B675E" font-weight="400">1.61 GiB</tspan></text>
+  </g>
+</svg>
