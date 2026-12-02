@@ -312,7 +312,17 @@ That final pass cut 12K ClusterKV overhead 4.21× (from 12.67 down to **3.01 ms/
 | 16K–17.6K prompt (full / steady decode, Needle PASS) | 39.4 / 46.6 tok/s | **46.4 / 48.6 tok/s** | +17.8% full (634 MiB peak) |
 | 64K–76.1K prompt (full / steady decode, Needle PASS) | 34.8 / 44.0 tok/s | **39.5 / 43.8 tok/s** | +13.5% full @ +15% ctx |
 
-We also added a mid-decode handoff at 4,096 tokens so short generations pay zero ClusterKV overhead and only cluster if a long chain of thought crosses 4K. On a full 256K (`262,144`-token) 8-layer Host-Stream + ClusterKV stress test, prefill KV VRAM stayed at 34.9 MiB, post-build VRAM at 296.1 MiB (460 MiB peak), and Host RSS at 10.12 GiB. We wrapped the unified 256K profile into an OpenAI-compatible server (`inkling-serve`) with fail-fast VRAM/RAM/disk checks, native tool calling, and a bounded 100 GiB on-disk LRU Radix Tree (`./prev_convos`) for multi-turn sessions.
+We also added a mid-decode handoff at 4,096 tokens so short generations pay zero ClusterKV overhead and only cluster if a long chain of thought crosses 4K. On a full 256K (`262,144`-token) 8-layer Host-Stream + ClusterKV stress test, prefill KV VRAM stayed at 34.9 MiB, post-build VRAM at 296.1 MiB (460 MiB peak), and Host RSS at 10.12 GiB.
+
+---
+
+## Prefix Caching and Disk Offload
+
+Once single-turn speed and 256K context worked, the last piece needed for everyday local use (OpenWebUI, OpenCode, and multi-turn coding agents) was fast prefix reuse across turns and sessions. Most of this follows standard serving practice, with a couple of twists for a 30 GiB RAM desktop running a reasoning model.
+
+For back-to-back turns in the same conversation, we continue directly in place from live VRAM with zero restore overhead. Once another conversation takes over the GPU, however, we cannot afford to hoard dozens of idle KV caches in host RAM—our 30 GiB of system memory is already shared between the 15.5 GiB model weights and up to 4.25 GiB of ClusterKV host slabs for the active request. Instead, we built an OpenAI-compatible server (`inkling-serve`, with fail-fast VRAM/RAM/disk checks and native tool calling) backed by a bounded **100 GiB on-disk LRU Radix Tree** (`./prev_convos`). When a session goes idle, the server serializes its complete state—all 48 KV caches (dense `Q8_0` or ClusterKV centroids and host slabs), all 192 short-convolution states, and DSpark's KV and Markov RNN state—to disk, evicting the oldest snapshots once the directory approaches 100 GiB. Restoring a cached session averages ~148 ms on multi-turn coding workloads, and saving a ~30K ClusterKV snapshot takes roughly 0.63 seconds.
+
+One practical quirk shows up with reasoning models in OpenAI-compatible clients like OpenCode: clients routinely strip earlier turns' `reasoning_content` (thinking tokens) before sending the next user message. If the server only caches the *post-decode* state (`prompt + thinking + answer`), the next turn's prompt diverges right after the old prompt and misses the cache. To handle this, we save an explicit **end-of-prompt checkpoint** right after prefill and mark it so the subsequent post-decode snapshot cannot overwrite it. Even when thinking tokens are stripped or other sessions run in between, the next turn still hits 95–99% of the prior prompt's KV or ClusterKV state straight from disk.
 
 ---
 
@@ -351,7 +361,7 @@ Math is a friendly benchmark for speculative decoding: long chains of formulaic 
 
 To measure non-math performance and test our on-disk Radix KV cache under realistic churn, we replayed 4 real GitHub trajectories from `swe_agent_trajectories.jsonl` (`AnalogJ/lexicon`, `Azure/azure-functions-python-worker`, `Melevir/cognitive_complexity`, `TheFriendlyCoder/pyjen`), 7 turns each (**28 interleaved requests**, `T1` of all four repos → `T2` → … → `T7`, up to 6,566 prompt tokens, crossing the 4,096-token ClusterKV boundary), with natural stopping and no artificial `max_tokens` cap.
 
-Running this workload live immediately caught a subtle bug: our first interleaved run got `0/24` disk cache hits because the post-decode offload (`prompt + generated_thinking`) was superseding the pre-decode prompt checkpoint whenever another session ran in between. Marking end-of-prompt snapshots with `is_prefix_checkpoint = True` fixed it cleanly, lifting Turn 2+ disk hits to **24/24 (100%)**:
+Running this workload live actually surfaced the end-of-prompt checkpoint bug described above: our first interleaved run got `0/24` disk hits because each turn's post-decode offload was superseding its pre-decode checkpoint whenever another repo ran next. Protecting end-of-prompt snapshots lifted Turn 2+ disk hits to **24/24 (100%)**:
 
 {% include figure.liquid loading="eager" path="assets/img/blog/inkling-2-mini/fig8-swe-agent-replay.svg" class="img-fluid" zoomable=true caption="<strong>Figure 9.</strong> <em>Left:</em> Interleaved 4-repo × 7-turn SWE-Agent replay through <code>inkling-serve</code> cuts Turn 2+ median TTFT 2.6× (and 10.5× on Azure Turn 7 at 6.6K tokens). <em>Right:</em> Decode speed across coding and math under the same 256K profile." %}
 
