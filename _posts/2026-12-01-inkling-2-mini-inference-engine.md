@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "[Engine Name]: A Custom Inference Engine for Inkling 2 Mini"
+title: "TinyLoop: A Custom Inference Engine for Inkling 2 Mini"
 subtitle: "70+ tok/s, 256K context on an RTX 3080, nearly lossless"
 date: 2026-12-01 23:00:00-0800
 description: "70+ tok/s, 256K context on an RTX 3080, nearly lossless. Building a custom batch-size-1 inference engine for Inkling 2 Mini with a dynamic 2-slab expert cache, ringed DSpark speculative decoding, and position-invariant ClusterKV."
@@ -83,7 +83,7 @@ Running a strong reasoning model locally on a single desktop GPU usually forces 
 
 When Thinking Machines Lab released Inkling 2 Mini, it looked like an unusually good candidate for a custom batch-size-1 engine. The `UD-Q4_K_M` GGUF checkpoint is 15.46 GiB (26.07B parameters total), ships with a tiny speculative drafter called DSpark, and has several architectural quirks that standard serving engines do not really exploit. On my desktop's 10 GiB RTX 3080, stock `llama.cpp` ran it at 6.3 tok/s. After hand-tuning layer placement, `llama.cpp` topped out around 28 tok/s and 12K context, and turning on speculative decoding barely moved the needle.
 
-This post walks through how we built **[Engine Name]** around Inkling 2 Mini's architecture to get that same untouched `UD-Q4_K_M` file running at 70+ tok/s on math reasoning, ~50 tok/s on multi-turn agentic coding, and up to 256K context on a single 10 GiB RTX 3080, with output distributions close to a dense FP16 KV oracle.
+This post walks through how we built **TinyLoop** around Inkling 2 Mini's architecture to get that same untouched `UD-Q4_K_M` file running at 70+ tok/s on math reasoning, ~50 tok/s on multi-turn agentic coding, and up to 256K context on a single 10 GiB RTX 3080, with output distributions close to a dense FP16 KV oracle.
 
 ---
 
@@ -320,7 +320,7 @@ We also added a mid-decode handoff at 4,096 tokens so short generations pay zero
 
 Once single-turn speed and 256K context worked, the last piece needed for everyday local use (OpenWebUI, OpenCode, and multi-turn coding agents) was fast prefix reuse across turns and sessions. Most of this follows standard serving practice, with a couple of twists for a 30 GiB RAM desktop running a reasoning model.
 
-For back-to-back turns in the same conversation, we continue directly in place from live VRAM with zero restore overhead. Once another conversation takes over the GPU, however, we cannot afford to hoard dozens of idle KV caches in host RAM—our 30 GiB of system memory is already shared between the 15.5 GiB model weights and up to 4.25 GiB of ClusterKV host slabs for the active request. Instead, we built an OpenAI-compatible server (`inkling-serve`, with fail-fast VRAM/RAM/disk checks and native tool calling) backed by a bounded **100 GiB on-disk LRU Radix Tree** (`./prev_convos`). When a session goes idle, the server serializes its complete state—all 48 KV caches (dense `Q8_0` or ClusterKV centroids and host slabs), all 192 short-convolution states, and DSpark's KV and Markov RNN state—to disk, evicting the oldest snapshots once the directory approaches 100 GiB. Restoring a cached session averages ~148 ms on multi-turn coding workloads, and saving a ~30K ClusterKV snapshot takes roughly 0.63 seconds.
+For back-to-back turns in the same conversation, we continue directly in place from live VRAM with zero restore overhead. Once another conversation takes over the GPU, however, we cannot afford to hoard dozens of idle KV caches in host RAM—our 30 GiB of system memory is already shared between the 15.5 GiB model weights and up to 4.25 GiB of ClusterKV host slabs for the active request. Instead, we built an OpenAI-compatible server (`tinyloop-serve`, with fail-fast VRAM/RAM/disk checks and native tool calling) backed by a bounded **100 GiB on-disk LRU Radix Tree** (`./prev_convos`). When a session goes idle, the server serializes its complete state—all 48 KV caches (dense `Q8_0` or ClusterKV centroids and host slabs), all 192 short-convolution states, and DSpark's KV and Markov RNN state—to disk, evicting the oldest snapshots once the directory approaches 100 GiB. Restoring a cached session averages ~148 ms on multi-turn coding workloads, and saving a ~30K ClusterKV snapshot takes roughly 0.63 seconds.
 
 One practical quirk shows up with reasoning models in OpenAI-compatible clients like OpenCode. On turn 1, the server prefills `prompt_1` and generates `thinking_1 + answer_1`. On turn 2, the client strips the thinking tokens and sends `prompt_1 + answer_1 + user_2`. We do **not** keep `thinking_1` in the context—the model must see the exact tokens the client sent—so turn 2 only shares a prefix with turn 1 up to the end of `prompt_1`. Because a ClusterKV state and 192 short-convolution buffers cannot be cheaply rewound backward past `thinking_1`, saving only a single post-decode snapshot (`prompt_1 + thinking_1 + answer_1`) would force turn 2 to miss the cache and re-prefill all of `prompt_1` from scratch. Saving a protected **end-of-prompt checkpoint** right after prefilling `prompt_1` (before `thinking_1` is generated) solves this cleanly: turn 2 restores the exact `prompt_1` snapshot from disk—with no stripped thinking inside—and only prefills the short new `answer_1 + user_2` suffix.
 
@@ -333,7 +333,7 @@ All final benchmarks below use the unified 256K deployment profile (`--expert-ca
 ### Math Reasoning: AIME 2026
 
 <div class="draft-placeholder">
-  <strong>Draft Note:</strong> A full 30-problem AIME 2026 pass on the final binary will replace the partial slices below in the next revision. For now, we report the fresh 3-problem × 3-rep benchmark on the final build alongside 4 long-context AIME problems (17K–32K output tokens) run through <code>inkling-serve</code>.
+  <strong>Draft Note:</strong> A full 30-problem AIME 2026 pass on the final binary will replace the partial slices below in the next revision. For now, we report the fresh 3-problem × 3-rep benchmark on the final build alongside 4 long-context AIME problems (17K–32K output tokens) run through <code>tinyloop-serve</code>.
 </div>
 
 On the standard 3-problem × 3-repetition AIME 2026 slice (`20261202T083329Z-inkling-3ccd38c4`, 1 discarded 32-token warm-up, 32K natural-stop cap), the final 256K engine averages **75.44 tok/s pooled steady decode** (76.97 median, 80.23 p90) and **71.91 tok/s aggregate E2E** with **9/9 (100% pass@1, 100% pass@3)**—2.71× faster decode and 2.64× faster E2E than tuned 12-loop `llama.cpp` (27.85 decode / 27.20 E2E):
@@ -345,7 +345,7 @@ On the standard 3-problem × 3-repetition AIME 2026 slice (`20261202T083329Z-ink
 | Problem 3 (3 reps) | 153 tok | 2,238 tok | 71.31 tok/s | 68.58 tok/s | 95.4% | 2.61 | 3 / 3 |
 | **Overall (3 reps × 3 problems)** | **144 avg** | **5,722 / rep** | **75.44 pooled (76.97 p50)** | **71.91 agg (1,076 ms TTFT)** | **95.5%** | **2.79** | **9 / 9 (100%)** |
 
-To stress-test the 4K ClusterKV handoff and on-disk snapshot path on much longer traces, we also ran 4 long-generation AIME 2026 problems (P15, P28–P30) end-to-end over HTTP/SSE through `inkling-serve`. Even on 17K–32K token chains of thought (more than 2× past `llama.cpp`'s 12K OOM ceiling), decode stayed between 55.7 and 60.9 tok/s with 0 NaNs across all saved disk snapshots and 3/4 solved (P15 hit the 32,768-token ceiling):
+To stress-test the 4K ClusterKV handoff and on-disk snapshot path on much longer traces, we also ran 4 long-generation AIME 2026 problems (P15, P28–P30) end-to-end over HTTP/SSE through `tinyloop-serve`. Even on 17K–32K token chains of thought (more than 2× past `llama.cpp`'s 12K OOM ceiling), decode stayed between 55.7 and 60.9 tok/s with 0 NaNs across all saved disk snapshots and 3/4 solved (P15 hit the 32,768-token ceiling):
 
 | AIME 2026 long traces (HTTP/SSE, 256K) | Prompt | Output | Wall time | E2E / decode | Finish | Result | Disk snapshot audit |
 | --- | ---: | ---: | ---: | ---: | --- | --- | --- |
@@ -362,7 +362,7 @@ To measure non-math performance and test our on-disk Radix KV cache under realis
 
 Running this workload live actually surfaced the end-of-prompt checkpoint bug described above: our first interleaved run got `0/24` disk hits because each turn's post-decode offload was superseding its pre-decode checkpoint whenever another repo ran next. Protecting end-of-prompt snapshots lifted Turn 2+ disk hits to **24/24 (100%)**:
 
-{% include figure.liquid loading="eager" path="assets/img/blog/inkling-2-mini/fig8-swe-agent-replay.svg" class="img-fluid" zoomable=true caption="<strong>Figure 9.</strong> <em>Left:</em> Interleaved 4-repo × 7-turn SWE-Agent replay through <code>inkling-serve</code> cuts Turn 2+ median TTFT 2.6× (and 10.5× on Azure Turn 7 at 6.6K tokens). <em>Right:</em> Decode speed across coding and math under the same 256K profile." %}
+{% include figure.liquid loading="eager" path="assets/img/blog/inkling-2-mini/fig8-swe-agent-replay.svg" class="img-fluid" zoomable=true caption="<strong>Figure 9.</strong> <em>Left:</em> Interleaved 4-repo × 7-turn SWE-Agent replay through <code>tinyloop-serve</code> cuts Turn 2+ median TTFT 2.6× (and 10.5× on Azure Turn 7 at 6.6K tokens). <em>Right:</em> Decode speed across coding and math under the same 256K profile." %}
 
 | SWE-Agent interleaved replay (4 repos × 7 turns, natural stop) | Cold (before fix) | **Disk Radix Tree (after fix)** |
 | --- | ---: | ---: |
@@ -379,7 +379,7 @@ As expected, harder-to-draft coding and tool-calling turns decode slower than AI
 
 ### Overall Summary
 
-| Metric (RTX 3080 10 GiB, unchanged `UD-Q4_K_M`) | Stock `llama.cpp` | Tuned `llama.cpp` | **[Engine Name] (256K profile)** |
+| Metric (RTX 3080 10 GiB, unchanged `UD-Q4_K_M`) | Stock `llama.cpp` | Tuned `llama.cpp` | **TinyLoop (256K profile)** |
 | --- | ---: | ---: | ---: |
 | Max context length | 12K | 12K | **256K (21.3×)** |
 | Cold prefill (512–8K / 64K) | — | ~138 tok/s / OOM | **444–476 tok/s (3.3×) / 409 tok/s** |
