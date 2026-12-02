@@ -333,27 +333,26 @@ All final benchmarks below use the unified 256K deployment profile (`--expert-ca
 ### Math Reasoning: AIME 2026
 
 <div class="draft-placeholder">
-  <strong>Draft Note:</strong> A full 30-problem AIME 2026 pass on the final binary will replace the partial slices below in the next revision. For now, we report the fresh 3-problem × 3-rep benchmark on the final build alongside the 5 long-context tail problems run through <code>inkling-serve</code>.
+  <strong>Draft Note:</strong> A full 30-problem AIME 2026 pass on the final binary will replace the partial slices below in the next revision. For now, we report the fresh 3-problem × 3-rep benchmark on the final build alongside 4 long-context AIME problems (17K–32K output tokens) run through <code>inkling-serve</code>.
 </div>
 
 On the standard 3-problem × 3-repetition AIME 2026 slice (`20261202T083329Z-inkling-3ccd38c4`, 1 discarded 32-token warm-up, 32K natural-stop cap), the final 256K engine averages **75.44 tok/s pooled steady decode** (76.97 median, 80.23 p90) and **71.91 tok/s aggregate E2E** with **9/9 (100% pass@1, 100% pass@3)**—2.71× faster decode and 2.64× faster E2E than tuned 12-loop `llama.cpp` (27.85 decode / 27.20 E2E):
 
-| AIME 2026 (3×3, unified 256K profile) | Mean output | Steady decode | Overall E2E | GPU expert hit | Mean tok/step | Accuracy |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Problem 1 (3 reps) | 1,151 tok | 81.05 tok/s | 74.18 tok/s | 95.2% | 3.02 | 3 / 3 |
-| Problem 2 (3 reps) | 2,333 tok | 76.97 tok/s | 74.10 tok/s | 95.8% | 2.74 | 3 / 3 |
-| Problem 3 (3 reps) | 2,238 tok | 71.31 tok/s | 68.58 tok/s | 95.4% | 2.61 | 3 / 3 |
-| **Overall (3 reps × 3 problems)** | **5,722 / rep** | **75.44 pooled (76.97 p50)** | **71.91 agg (1,076 ms TTFT)** | **95.5%** | **2.79** | **9 / 9 (100%)** |
+| AIME 2026 (3×3, unified 256K profile) | Prompt | Mean output | Steady decode | Overall E2E | GPU expert hit | Mean tok/step | Accuracy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Problem 1 (3 reps) | 183 tok | 1,151 tok | 81.05 tok/s | 74.18 tok/s | 95.2% | 3.02 | 3 / 3 |
+| Problem 2 (3 reps) | 96 tok | 2,333 tok | 76.97 tok/s | 74.10 tok/s | 95.8% | 2.74 | 3 / 3 |
+| Problem 3 (3 reps) | 153 tok | 2,238 tok | 71.31 tok/s | 68.58 tok/s | 95.4% | 2.61 | 3 / 3 |
+| **Overall (3 reps × 3 problems)** | **144 avg** | **5,722 / rep** | **75.44 pooled (76.97 p50)** | **71.91 agg (1,076 ms TTFT)** | **95.5%** | **2.79** | **9 / 9 (100%)** |
 
-To stress-test the 4K ClusterKV handoff and on-disk snapshot path on much longer traces, we also re-ran the 5 tail/long AIME 2026 problems (P15, P24, P28–P30) end-to-end over HTTP/SSE through `inkling-serve`. Even on 17K–32K token chains of thought (more than 2× past `llama.cpp`'s 12K OOM ceiling), decode stayed between 55.7 and 73.5 tok/s with 0 NaNs across all saved disk snapshots and 4/5 solved (P15 hit the 32,768-token ceiling):
+To stress-test the 4K ClusterKV handoff and on-disk snapshot path on much longer traces, we also ran 4 long-generation AIME 2026 problems (P15, P28–P30) end-to-end over HTTP/SSE through `inkling-serve`. Even on 17K–32K token chains of thought (more than 2× past `llama.cpp`'s 12K OOM ceiling), decode stayed between 55.7 and 60.9 tok/s with 0 NaNs across all saved disk snapshots and 3/4 solved (P15 hit the 32,768-token ceiling):
 
-| AIME 2026 tail stress test (HTTP/SSE, 256K) | Output tokens | Wall time | E2E / decode | Finish | Result | Disk snapshot audit |
-| --- | ---: | ---: | ---: | --- | --- | --- |
-| Problem 15 | 32,768 | 560.7 s | 58.4 / 58.6 tok/s | `length` | Cap hit (gt `83`) | 790.9 MB, `max_c = 899`, 0 NaNs |
-| Problem 24 | 3,800 | 54.2 s | 70.1 / 73.5 tok/s | `stop` | `669` (PASS) | Below 4K handoff |
-| Problem 28 | 17,301 | 311.8 s | 55.5 / 55.7 tok/s | `stop` | `107` (PASS) | 503.8 MB, `max_c = 442`, 0 NaNs |
-| Problem 29 | 28,731 | 505.2 s | 56.9 / 57.1 tok/s | `stop` | `157` (PASS) | 715.3 MB, `max_c = 763`, 0 NaNs |
-| Problem 30 | 29,156 | 481.1 s | 60.6 / 60.9 tok/s | `stop` | `393` (PASS) | 722.1 MB, `max_c = 754`, 0 NaNs |
+| AIME 2026 long traces (HTTP/SSE, 256K) | Prompt | Output | Wall time | E2E / decode | Finish | Result | Disk snapshot audit |
+| --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| Problem 15 | 287 tok | 32,768 tok | 560.7 s | 58.4 / 58.6 tok/s | `length` | Cap hit (gt `83`) | 790.9 MB, `max_c = 899`, 0 NaNs |
+| Problem 28 | 168 tok | 17,301 tok | 311.8 s | 55.5 / 55.7 tok/s | `stop` | `107` (PASS) | 503.8 MB, `max_c = 442`, 0 NaNs |
+| Problem 29 | 212 tok | 28,731 tok | 505.2 s | 56.9 / 57.1 tok/s | `stop` | `157` (PASS) | 715.3 MB, `max_c = 763`, 0 NaNs |
+| Problem 30 | 210 tok | 29,156 tok | 481.1 s | 60.6 / 60.9 tok/s | `stop` | `393` (PASS) | 722.1 MB, `max_c = 754`, 0 NaNs |
 
 ### Beyond Math: Multi-Turn SWE-Agent Coding Replay
 
