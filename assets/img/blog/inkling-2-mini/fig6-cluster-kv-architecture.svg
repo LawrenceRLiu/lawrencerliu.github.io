@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 434" width="920" height="434" style="font-family: 'DejaVu Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <defs>
+    <marker id="a6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="a6-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2774AE"/>
+    </marker>
+    <marker id="a6-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0D9488"/>
+    </marker>
+    <marker id="a6-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <rect x="2" y="2" width="916" height="430" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <text x="26" y="34" font-size="15" font-weight="700" fill="#0F172A">ClusterKV: Position-Invariant Semantic Clustering + 4-Way Exact FP32 LSE Merge</text>
+  <text x="26" y="53" font-size="11" fill="#64748B">Applied to the 8 full-attention visits (k = 1024 far tokens, B = 32, B_max = 64, C_max = 4096, 64-slot VRAM LRU, Q8_0 Host slabs)</text>
+
+  <!-- Left: Query box -->
+  <rect x="24" y="166" width="96" height="92" rx="9" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+  <text x="72" y="196" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">Query q</text>
+  <text x="72" y="213" text-anchor="middle" font-size="9.6" fill="#475569">24 Q heads</text>
+  <text x="72" y="228" text-anchor="middle" font-size="9.6" fill="#475569">T = 1 or 4</text>
+  <text x="72" y="243" text-anchor="middle" font-size="9" fill="#64748B">(FP32 direct)</text>
+
+  <!-- Branch arrows from Query -->
+  <path d="M 120 182 L 158 112 L 180 112" fill="none" stroke="#2774AE" stroke-width="1.7" marker-end="url(#a6-blue)"/>
+  <path d="M 120 206 L 180 206" fill="none" stroke="#0D9488" stroke-width="1.7" marker-end="url(#a6-teal)"/>
+  <path d="M 120 224 L 158 304 L 180 304" fill="none" stroke="#D97706" stroke-width="1.7" marker-end="url(#a6-amber)"/>
+  <path d="M 120 244 L 144 380 L 180 380" fill="none" stroke="#64748B" stroke-width="1.5" marker-end="url(#a6)"/>
+
+  <!-- 1. Local 1K Window -->
+  <rect x="186" y="76" width="448" height="72" rx="9" fill="#EFF6FF" stroke="#2774AE" stroke-width="1.6"/>
+  <text x="202" y="99" font-size="11.5" font-weight="700" fill="#164E7A">1. Exact Local Ring Window (Last 1,024 Tokens — FP16 VRAM)</text>
+  <text x="202" y="117" font-size="9.7" fill="#1E293B">Full dense attention with exact learned relative-position bias (rel_extent = 1024)</text>
+  <text x="202" y="134" font-size="9.2" fill="#475569">Rollback-safe for DSpark · Deferred eviction into far clusters in batches of 256 tokens</text>
+
+  <!-- 2. Far-Hot Clusters -->
+  <rect x="186" y="160" width="448" height="96" rx="9" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.8"/>
+  <text x="202" y="182" font-size="11.5" font-weight="700" fill="#115E59">2. Far-Hot Exact Clusters (Top-M ≈ 1,024 Far Tokens — VRAM LRU)</text>
+  <text x="202" y="199" font-size="9.7" fill="#1E293B">CUDA top-M routing vs centroids → C++ flat-array LRU (64 slots/head, ~85.6% hit)</text>
+  <rect x="202" y="211" width="204" height="33" rx="5" fill="#FFFFFF" stroke="#5EEAD4" stroke-width="1"/>
+  <text x="304" y="225" text-anchor="middle" font-size="9.4" font-weight="600" fill="#0F766E">VRAM Hit (~85.6%): zero PCIe</text>
+  <text x="304" y="238" text-anchor="middle" font-size="8.7" fill="#475569">Direct indirect FP16 slab read</text>
+  <rect x="416" y="211" width="204" height="33" rx="5" fill="#FFFFFF" stroke="#5EEAD4" stroke-width="1"/>
+  <text x="518" y="225" text-anchor="middle" font-size="9.4" font-weight="600" fill="#0F766E">Miss (~14.4%): Host Q8_0 → GPU</text>
+  <text x="518" y="238" text-anchor="middle" font-size="8.7" fill="#475569">Fused dequant_scatter (4.25 GiB @ 256K)</text>
+
+  <!-- 3. Far-Cold Summaries -->
+  <rect x="186" y="268" width="448" height="72" rx="9" fill="#FFFBEB" stroke="#D97706" stroke-width="1.6"/>
+  <text x="202" y="291" font-size="11.5" font-weight="700" fill="#92400E">3. Far-Cold Summaries (All Remaining Far Tokens — VRAM)</text>
+  <text x="202" y="309" font-size="9.7" fill="#1E293B">Every unselected cluster c contributes (k_centroid, v_mean) weighted by +log(n_c)</text>
+  <text x="202" y="326" font-size="9.2" fill="#475569">Preserves global softmax denominator &amp; background mass → cuts KL divergence ~2×!</text>
+
+  <!-- 4. Virtual Sink -->
+  <rect x="186" y="352" width="448" height="54" rx="9" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.3"/>
+  <text x="202" y="374" font-size="11" font-weight="700" fill="#334155">4. Learned Per-Head Virtual Attention Sink (Zero Value Vector)</text>
+  <text x="202" y="392" font-size="9.2" fill="#64748B">Absorbs residual softmax mass in FP32 without corrupting FP16 attention bias</text>
+
+  <!-- Merge arrows -->
+  <path d="M 634 112 L 668 112 L 690 212" fill="none" stroke="#2774AE" stroke-width="1.7" marker-end="url(#a6-blue)"/>
+  <path d="M 634 208 L 686 227" fill="none" stroke="#0D9488" stroke-width="1.7" marker-end="url(#a6-teal)"/>
+  <path d="M 634 304 L 668 304 L 690 251" fill="none" stroke="#D97706" stroke-width="1.7" marker-end="url(#a6-amber)"/>
+  <path d="M 634 379 L 674 379 L 694 270" fill="none" stroke="#64748B" stroke-width="1.5" marker-end="url(#a6)"/>
+
+  <!-- Right: Fused CUDA Attention Kernel -->
+  <rect x="696" y="150" width="198" height="166" rx="11" fill="#164E7A" stroke="#0F172A" stroke-width="1.4"/>
+  <text x="795" y="180" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">Fused CUDA Kernel</text>
+  <text x="795" y="198" text-anchor="middle" font-size="9.5" fill="#BAE6FD">inkling_cluster_attend_f16</text>
+  <line x1="714" y1="210" x2="876" y2="210" stroke="#38BDF8" stroke-opacity="0.4" stroke-width="1"/>
+  <text x="795" y="230" text-anchor="middle" font-size="9.8" fill="#F8FAFC">Single-pass FP32</text>
+  <text x="795" y="246" text-anchor="middle" font-size="9.8" fill="#F8FAFC">online-softmax 4-way</text>
+  <text x="795" y="262" text-anchor="middle" font-size="9.8" fill="#F8FAFC">LSE merge (zero copies)</text>
+  <rect x="714" y="276" width="162" height="27" rx="5" fill="#0D9488"/>
+  <text x="795" y="294" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">3.01 ms / step (8 layers)</text>
+</svg>
