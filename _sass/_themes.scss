@@ -6,29 +6,24 @@
 
 :root {
   color-scheme: light;
-  --global-bg-color: #{$white-color};
-  --global-code-bg-color: #{$code-bg-color-light};
-  --global-text-color: #{$black-color};
-  --global-text-color-light: #{$grey-color};
-  --global-theme-color: rgb(39, 116, 174);
-  --global-hover-color: rgb(0 85 135);
-  --global-hover-text-color: #{$white-color};
-  --global-footer-bg-color: #{$grey-color-dark};
-  --global-footer-text-color: #{$grey-color-light};
-  --global-footer-link-color: #{$white-color};
-  --global-distill-app-color: #{$grey-color};
-  --global-divider-color: rgba(0, 0, 0, 0.1);
-  --global-card-bg-color: #{$white-color};
-  --global-highlight-color: #{$red-color-dark};
-  --global-back-to-top-bg-color: rgba(
-    #{color.channel($black-color, "red", $space: rgb)},
-    #{color.channel($black-color, "green", $space: rgb)},
-    #{color.channel($black-color, "blue", $space: rgb)},
-    0.4
-  );
-  --global-back-to-top-text-color: #{$white-color};
-  --global-newsletter-bg-color: #{$white-color};
-  --global-newsletter-text-color: #{$black-color};
+  --global-bg-color: #faf7f2;
+  --global-code-bg-color: #efeae0;
+  --global-text-color: #262522;
+  --global-text-color-light: #6b675e;
+  --global-theme-color: #2b6288;
+  --global-hover-color: #1b4360;
+  --global-hover-text-color: #faf7f2;
+  --global-footer-bg-color: #262522;
+  --global-footer-text-color: #d5d0c6;
+  --global-footer-link-color: #faf7f2;
+  --global-distill-app-color: #6b675e;
+  --global-divider-color: rgba(38, 37, 34, 0.11);
+  --global-card-bg-color: #f4efe6;
+  --global-highlight-color: #b54a32;
+  --global-back-to-top-bg-color: rgba(38, 37, 34, 0.35);
+  --global-back-to-top-text-color: #faf7f2;
+  --global-newsletter-bg-color: #f4efe6;
+  --global-newsletter-text-color: #262522;
 
   --global-tip-block: #42b983;
   --global-tip-block-bg: #e2f5ec;
@@ -78,28 +73,23 @@
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --global-bg-color: #{$grey-color-dark};
-  --global-code-bg-color: #{$code-bg-color-dark};
-  --global-text-color: #{$grey-color-light};
-  --global-text-color-light: #{$grey-color};
-  --global-theme-color: rgb(255 199 44);
-  --global-hover-color: #{$cyan-color};
-  --global-hover-text-color: #{$white-color};
-  --global-footer-bg-color: #{$grey-color-light};
-  --global-footer-text-color: #{$grey-color-dark};
-  --global-footer-link-color: #{$black-color};
-  --global-distill-app-color: #{$grey-color-light};
-  --global-divider-color: #424246;
-  --global-card-bg-color: #{$grey-900};
-  --global-back-to-top-bg-color: rgba(
-    #{color.channel($white-color, "red", $space: rgb)},
-    #{color.channel($white-color, "green", $space: rgb)},
-    #{color.channel($white-color, "blue", $space: rgb)},
-    0.5
-  );
-  --global-back-to-top-text-color: #{$black-color};
-  --global-newsletter-bg-color: #{$grey-color-light};
-  --global-newsletter-text-color: #{$grey-color-dark};
+  --global-bg-color: #1a1917;
+  --global-code-bg-color: #2a2824;
+  --global-text-color: #e7e3da;
+  --global-text-color-light: #9e998e;
+  --global-theme-color: #e3b35c;
+  --global-hover-color: #8ab8d8;
+  --global-hover-text-color: #1a1917;
+  --global-footer-bg-color: #141311;
+  --global-footer-text-color: #9e998e;
+  --global-footer-link-color: #e7e3da;
+  --global-distill-app-color: #e7e3da;
+  --global-divider-color: rgba(231, 227, 218, 0.12);
+  --global-card-bg-color: #22211e;
+  --global-back-to-top-bg-color: rgba(231, 227, 218, 0.35);
+  --global-back-to-top-text-color: #1a1917;
+  --global-newsletter-bg-color: #22211e;
+  --global-newsletter-text-color: #e7e3da;
 
   --global-tip-block: #42b983;
   --global-tip-block-bg: #e2f5ec;
