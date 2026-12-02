@@ -17,9 +17,25 @@ _styles: |
     color: var(--global-text-color-light);
     margin-top: -0.35rem;
     margin-bottom: 0.9rem;
+    line-height: 1.5;
+  }
+  .post-content p,
+  .post-content li {
+    line-height: 1.78;
+  }
+  .post-content p {
+    margin-bottom: 1.15rem;
+  }
+  .post-content h2 {
+    margin-top: 2.35rem;
+    margin-bottom: 0.9rem;
+  }
+  .post-content h3 {
+    margin-top: 1.75rem;
+    margin-bottom: 0.7rem;
   }
   .post-content figure {
-    margin: 2rem 0;
+    margin: 2.1rem 0;
   }
   .post-content figure img {
     background: #faf7f2;
@@ -34,20 +50,32 @@ _styles: |
   .post-content figcaption.caption {
     font-size: 0.87rem;
     color: var(--global-text-color-light);
-    margin-top: 0.55rem;
-    line-height: 1.5;
+    margin-top: 0.6rem;
+    line-height: 1.6;
   }
   .post-content table {
     font-size: 0.89rem;
-    margin: 1.35rem 0;
+    margin: 1.5rem 0;
+    border-collapse: collapse;
+    width: 100%;
+  }
+  .post-content table th,
+  .post-content table td {
+    padding: 0.45rem 0.85rem 0.45rem 0;
+    line-height: 1.55;
+    border-bottom: 1px solid var(--global-divider-color);
+  }
+  .post-content table th {
+    border-bottom: 1.5px solid var(--global-divider-color);
   }
   .draft-placeholder {
     border-left: 3px solid #b58435;
     background: rgba(181, 132, 53, 0.08);
-    padding: 0.85rem 1.05rem;
+    padding: 0.9rem 1.1rem;
     border-radius: 6px;
-    margin: 1.25rem 0;
+    margin: 1.3rem 0;
     font-size: 0.94rem;
+    line-height: 1.68;
   }
 ---
 
@@ -286,17 +314,26 @@ We also added a mid-decode handoff at 4,096 tokens so short generations pay zero
 
 ## Final Performance
 
-All end-to-end server benchmarks below run through `inkling-serve` under the exact same unified 256K profile (`--expert-cache-mib 6000 --kv-cache-type q8_0 --cluster-kv --spec-draft 3 --ctx-len 262144 --disk-cache`), `reasoning_effort = "medium"`, `temp = 1.0`, and natural stopping.
+All final benchmarks below use the unified 256K deployment profile (`--expert-cache-mib 6000 --kv-cache-type q8_0 --cluster-kv --spec-draft 3 --ctx-len 262144`), `reasoning_effort = "medium"`, `temp = 1.0`, and natural stopping with a 32,768-token ceiling.
 
-### Math Reasoning: AIME 2026 (V0 Placeholder — Last 5 Problems)
+### Math Reasoning: AIME 2026
 
 <div class="draft-placeholder">
-  <strong>V0 Placeholder:</strong> Full 30-problem AIME 2026 numbers will be dropped in here in a later revision. As a placeholder, the table below shows the patched HTTP/SSE re-run of the 5 stress-test / tail AIME 2026 problems (P15, P24, P28–P30).
+  <strong>Draft Note:</strong> A full 30-problem AIME 2026 pass on the final binary will replace the partial slices below in the next revision. For now, we report the fresh 3-problem × 3-rep benchmark on the final build alongside the 5 long-context tail problems run through <code>inkling-serve</code>.
 </div>
 
-Even on 17K–32K token reasoning traces (more than 2× past `llama.cpp`'s 12K OOM ceiling), the 256K server holds 55.7–73.5 tok/s decode with 0 NaNs across all saved disk snapshots and 4/5 solved (P15 hit the 32,768-token server ceiling):
+On the standard 3-problem × 3-repetition AIME 2026 slice (`20261202T083329Z-inkling-3ccd38c4`, 1 discarded 32-token warm-up, 32K natural-stop cap), the final 256K engine averages **75.44 tok/s pooled steady decode** (76.97 median, 80.23 p90) and **71.91 tok/s aggregate E2E** with **9/9 (100% pass@1, 100% pass@3)**—2.71× faster decode and 2.64× faster E2E than tuned 12-loop `llama.cpp` (27.85 decode / 27.20 E2E):
 
-| AIME 2026 problem (HTTP/SSE, 256K profile) | Output tokens | Wall time | E2E / decode | Finish | Result | Disk snapshot audit |
+| AIME 2026 (3×3, unified 256K profile) | Mean output | Steady decode | Overall E2E | GPU expert hit | Mean tok/step | Accuracy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Problem 1 (3 reps) | 1,151 tok | 81.05 tok/s | 74.18 tok/s | 95.2% | 3.02 | 3 / 3 |
+| Problem 2 (3 reps) | 2,333 tok | 76.97 tok/s | 74.10 tok/s | 95.8% | 2.74 | 3 / 3 |
+| Problem 3 (3 reps) | 2,238 tok | 71.31 tok/s | 68.58 tok/s | 95.4% | 2.61 | 3 / 3 |
+| **Overall (3 reps × 3 problems)** | **5,722 / rep** | **75.44 pooled (76.97 p50)** | **71.91 agg (1,076 ms TTFT)** | **95.5%** | **2.79** | **9 / 9 (100%)** |
+
+To stress-test the 4K ClusterKV handoff and on-disk snapshot path on much longer traces, we also re-ran the 5 tail/long AIME 2026 problems (P15, P24, P28–P30) end-to-end over HTTP/SSE through `inkling-serve`. Even on 17K–32K token chains of thought (more than 2× past `llama.cpp`'s 12K OOM ceiling), decode stayed between 55.7 and 73.5 tok/s with 0 NaNs across all saved disk snapshots and 4/5 solved (P15 hit the 32,768-token ceiling):
+
+| AIME 2026 tail stress test (HTTP/SSE, 256K) | Output tokens | Wall time | E2E / decode | Finish | Result | Disk snapshot audit |
 | --- | ---: | ---: | ---: | --- | --- | --- |
 | Problem 15 | 32,768 | 560.7 s | 58.4 / 58.6 tok/s | `length` | Cap hit (gt `83`) | 790.9 MB, `max_c = 899`, 0 NaNs |
 | Problem 24 | 3,800 | 54.2 s | 70.1 / 73.5 tok/s | `stop` | `669` (PASS) | Below 4K handoff |
@@ -333,7 +370,7 @@ As expected, harder-to-draft coding and tool-calling turns decode slower than AI
 | --- | ---: | ---: | ---: |
 | Max context length | 12K | 12K | **256K (21.3×)** |
 | Cold prefill (512–8K / 64K) | — | ~138 tok/s / OOM | **444–476 tok/s (3.3×) / 409 tok/s** |
-| Math decode (short / 17K–32K) | 6.3 tok/s / OOM | 27.9 tok/s / OOM | **73.5 tok/s / 56–61 tok/s** |
+| Math decode (3×3 AIME / 17K–32K tail) | 6.3 tok/s / OOM | 27.9 tok/s / OOM | **75.4 pooled (77.0 p50) / 56–61 tok/s** |
 | Coding agent decode (SWE-Agent, interleaved) | — | — | **49.0 median / 52.5 mean steady tok/s** |
 | Long-context decode (76K prompt) | OOM | OOM | **43.8 tok/s steady** |
 | Fidelity vs Dense FP16 KV (5 domains) | — | Exact FP16 (≤12K) | **0.0082 mean KL (98.6% top-1)** |
