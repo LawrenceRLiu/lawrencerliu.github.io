@@ -79,7 +79,7 @@ _styles: |
   }
 ---
 
-{% include figure.liquid loading="eager" path="assets/img/blog/inkling-2-mini/hero-tinyloop.svg" class="img-fluid" zoomable=true %}
+{% include figure.liquid loading="eager" path="assets/img/blog/inkling-2-mini/hero-tinyloop.jpg" class="img-fluid" avoid_scaling=true zoomable=true alt="Minimalist risograph editorial illustration of an isometric GPU die, memory slabs, and a three-loop calligraphy ribbon on warm cream paper" %}
 
 Running a strong reasoning model locally on a single desktop GPU usually forces a quick compromise. Either you drop down to a smaller model that fits inside VRAM, or you offload a larger Mixture-of-Experts checkpoint to system RAM and live with single-digit token rates.
 
