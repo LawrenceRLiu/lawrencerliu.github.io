@@ -2,7 +2,7 @@
 layout: about
 title: about
 permalink: /
-subtitle: <a href='#'>UCLA ECE</a>.
+subtitle: Cosmos Lab at NVIDIA · UCLA ECE
 
 profile:
   align: right
@@ -24,14 +24,10 @@ latest_posts:
   limit: 3 # leave blank to include all the blog posts
 ---
 <!-- ![header](assets/img/header1.jpg) -->
-I am a second year Masters student at the Electrical and Computer Engineering Department at UCLA. I am fortunate to be advised by Professor [Lin F. Yang](http://drlinyang.net/). 
+I am part of the Cosmos Lab at NVIDIA, and a PhD student (on leave) in the Electrical and Computer Engineering Department at UCLA, where I am fortunate to be advised by Professor [Lin F. Yang](http://drlinyang.net/). Previously, I was a Member of Technical Staff at Inception Labs, where I worked on the Mercury 2.5 and Mercury 3 diffusion LLMs.
 
 My research interests are in developing novel algorithms for reducing the computational cost of training, fine-tuning, and inferencing generative models. I am also interested in applications of ML to real-world problems, such as finance and healthcare. 
 
-I did my undergrad at UCLA as well, where I majored in Electrical Engineering. I worked with Professor [Vwani Roychowdhury](https://www.ee.ucla.edu/vwani-p-roychowdhury/) from the ECE department and Professor [Hiroki Nariai](https://www.uclahealth.org/providers/hiroki-nariai) from the UCLA Mattel Children's Hospital on a joint project leveraging ML analyze EEG signals and to improve the treatment pathways for pediatric seizure resistant epilepsy patients.
+I did my undergrad at UCLA as well, where I majored in Electrical Engineering. I worked with Professor [Vwani Roychowdhury](https://www.ee.ucla.edu/vwani-p-roychowdhury/) from the ECE department and Professor [Hiroki Nariai](https://www.uclahealth.org/providers/hiroki-nariai) from the UCLA Mattel Children's Hospital on a joint project leveraging ML to analyze EEG signals and to improve the treatment pathways for pediatric seizure resistant epilepsy patients.
 
 Outside of research, I enjoy running (especially long distance running) and lifting. Follow me on [Strava](https://www.strava.com/athletes/150311806)!
-
-**ARMOR was accepted to ICLR 2026** See you in Rio!
-
-My CV is available [here](assets/pdf/CV.pdf).
