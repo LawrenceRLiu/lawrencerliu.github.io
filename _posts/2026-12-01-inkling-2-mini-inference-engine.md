@@ -192,7 +192,7 @@ One detail turned out to matter a lot: plain LRU thrashes under speculative deco
 
 {% include figure.liquid loading="eager" path="assets/img/blog/inkling-2-mini/fig4-dynamic-expert-cache.svg" class="img-fluid" zoomable=true caption="<strong>Figure 4.</strong> <em>Left:</em> On held-out non-AIME routing traces, Decaying-LFU avoids plain LRU's speculative thrashing and beats static placement across every VRAM budget. <em>Right:</em> Part 1 decode throughput on 3-prompt AIME 2026 (<code>sd = 3</code>, 6.5 GiB cache)." %}
 
-Pairing the dynamic cache with DSpark worked much better than either one alone, for two reasons. First, on 3-prompt AIME 2026 (`spec_draft = 3`, $N = 4$), the 6.5 GiB cache hit **96.5% of routed expert calls on GPU**, with 62.6% of layer visits having zero CPU misses. CPU expert time fell from 38.8 ms/step (46.6%) to 11.1 ms/step (20.0%), moving steady decode from 32.78 to 49.81 tok/s. Second, because multiple draft tokens in a verify batch frequently hit the *same* GPU-cached expert slot, we replaced `ggml`'s per-token GEMV with custom **expert-grouped CUDA `dp4a` MoE kernels** (`NVFP4`, `Q5_K`, `Q8_0`). Those kernels coalesce all batch tokens sharing a slot and load each expert's weight matrix from GDDR6X once—1.92× fewer weight reads at $N = 4$ and 2.72× fewer at $N = 8$—while skipping missed slots entirely. That pushed 3-prompt AIME steady decode to 59.75 tok/s (and 42.19 tok/s pure AR).
+Pairing the dynamic cache with DSpark worked much better than either one alone, for two reasons. First, on 3-prompt AIME 2026 (`spec_draft = 3`, $N = 4$), the 6.5 GiB cache hit **96.5% of routed expert calls on GPU**, with 62.6% of layer visits having zero CPU misses. CPU expert time fell from 38.8 ms/step (46.6%) to 11.1 ms/step (20.0%), moving steady decode[^steady] from 32.78 to 49.81 tok/s. Second, because multiple draft tokens in a verify batch frequently hit the *same* GPU-cached expert slot, we replaced `ggml`'s per-token GEMV with custom **expert-grouped CUDA `dp4a` MoE kernels** (`NVFP4`, `Q5_K`, `Q8_0`). Those kernels coalesce all batch tokens sharing a slot and load each expert's weight matrix from GDDR6X once—1.92× fewer weight reads at $N = 4$ and 2.72× fewer at $N = 8$—while skipping missed slots entirely. That pushed 3-prompt AIME steady decode to 59.75 tok/s (and 42.19 tok/s pure AR).
 
 | Milestone (3-prompt AIME 2026, `temp = 1.0`, FP16 KV, 6.5 GiB cache) | Pooled steady | Aggregate E2E | CPU experts / step | GPU hit rate |
 | --- | ---: | ---: | ---: | ---: |
@@ -349,12 +349,12 @@ On the standard 3-problem × 3-repetition AIME 2026 slice (`20261202T083329Z-ink
 
 To stress-test the 4K ClusterKV handoff and on-disk snapshot path on much longer traces, we also ran 4 long-generation AIME 2026 problems (P15, P28–P30) end-to-end over HTTP/SSE through `tinyloop-serve`. Even on 17K–32K token chains of thought (more than 2× past `llama.cpp`'s 12K OOM ceiling), decode stayed between 55.7 and 60.9 tok/s with 0 NaNs across all saved disk snapshots and 3/4 solved (P15 hit the 32,768-token ceiling):
 
-| AIME 2026 long traces (HTTP/SSE, 256K) | Prompt | Output | Wall time | E2E / decode | Finish | Result | Disk snapshot audit |
+| AIME 2026 long traces (HTTP/SSE, 256K) | Prompt | Output | Wall time | Decode | Finish | Result | Disk snapshot audit |
 | --- | ---: | ---: | ---: | ---: | --- | --- | --- |
-| Problem 15 | 287 tok | 32,768 tok | 560.7 s | 58.4 / 58.6 tok/s | `length` | Cap hit (gt `83`) | 790.9 MB, `max_c = 899`, 0 NaNs |
-| Problem 28 | 168 tok | 17,301 tok | 311.8 s | 55.5 / 55.7 tok/s | `stop` | `107` (PASS) | 503.8 MB, `max_c = 442`, 0 NaNs |
-| Problem 29 | 212 tok | 28,731 tok | 505.2 s | 56.9 / 57.1 tok/s | `stop` | `157` (PASS) | 715.3 MB, `max_c = 763`, 0 NaNs |
-| Problem 30 | 210 tok | 29,156 tok | 481.1 s | 60.6 / 60.9 tok/s | `stop` | `393` (PASS) | 722.1 MB, `max_c = 754`, 0 NaNs |
+| Problem 15 | 287 tok | 32,768 tok | 560.7 s | 58.6 tok/s | `length` | Cap hit (gt `83`) | 790.9 MB, `max_c = 899`, 0 NaNs |
+| Problem 28 | 168 tok | 17,301 tok | 311.8 s | 55.7 tok/s | `stop` | `107` (PASS) | 503.8 MB, `max_c = 442`, 0 NaNs |
+| Problem 29 | 212 tok | 28,731 tok | 505.2 s | 57.1 tok/s | `stop` | `157` (PASS) | 715.3 MB, `max_c = 763`, 0 NaNs |
+| Problem 30 | 210 tok | 29,156 tok | 481.1 s | 60.9 tok/s | `stop` | `393` (PASS) | 722.1 MB, `max_c = 754`, 0 NaNs |
 
 ### Beyond Math: Multi-Turn SWE-Agent Coding Replay
 
@@ -397,3 +397,5 @@ As expected, harder-to-draft coding and tool-calling turns decode slower than AI
 Three practical lessons stood out across both hillclimbs. First, layer-level offloading wastes a huge amount of VRAM on MoE models; caching individual experts with Decaying-LFU and coalescing GPU reads across speculative verify batches turned DSpark from a wash into a 2.5–3× speedup. Second, offline cache simulations can be misleading once DDR4 memory bandwidth and launch overhead enter the picture—our linear expert predictor cut simulated misses by 60–66% and barely moved wall-clock speed. Third, paying attention to architectural details like Inkling 2 Mini's lack of RoPE and bounded 1,024-token relative bias made position-invariant ClusterKV and `O(1)`-VRAM Far/Near prefill simpler, faster, and closer to FP16 than dense `Q8_0` KV.
 
 *[Placeholder: repository link, reproduction commands, and full 30-problem AIME table to be finalized in the next revision.]*
+
+[^steady]: **Steady decode convention:** Every benchmark runs at concurrency 1 and first discards one 32-token warm-up request. On each measured request, *steady decode* also excludes the first 16 decode steps (so one-time per-request CUDA graph capture and initial cache warm-up do not skew short requests) and divides all remaining generated tokens by synchronized forward-call time across those steps. *Pooled steady decode* sums included tokens and included decode milliseconds across all requests in a repetition before dividing. Full-request decode and end-to-end (E2E) rates include prefill and every decode step.
