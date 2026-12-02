@@ -79,11 +79,13 @@ _styles: |
   }
 ---
 
+{% include figure.liquid loading="eager" path="assets/img/blog/inkling-2-mini/hero-tinyloop.svg" class="img-fluid" zoomable=true %}
+
 Running a strong reasoning model locally on a single desktop GPU usually forces a quick compromise. Either you drop down to a smaller model that fits inside VRAM, or you offload a larger Mixture-of-Experts checkpoint to system RAM and live with single-digit token rates.
 
-When Thinking Machines Lab released Inkling 2 Mini, it looked like an unusually good candidate for a custom batch-size-1 engine. The `UD-Q4_K_M` GGUF checkpoint is 15.46 GiB (26.07B parameters total), ships with a tiny speculative drafter called DSpark, and has several architectural quirks that standard serving engines do not really exploit. On my desktop's 10 GiB RTX 3080, stock `llama.cpp` ran it at 6.3 tok/s. After hand-tuning layer placement, `llama.cpp` topped out around 28 tok/s and 12K context, and turning on speculative decoding barely moved the needle.
+When Thinking Machines Lab released Inkling 2 Mini, it looked like a fun project to hack on over Thanksgiving break. The `UD-Q4_K_M` GGUF checkpoint is 15.46 GiB (26.07B parameters total), ships with a tiny speculative drafter called DSpark, and has a handful of architectural quirks that general-purpose engines do not really exploit. On my desktop's 10 GiB RTX 3080, stock `llama.cpp` ran it at 6.3 tok/s. After hand-tuning layer placement, `llama.cpp` topped out around 28 tok/s and 12K context, and turning on speculative decoding barely moved the needle.
 
-This post walks through how we built **TinyLoop** around Inkling 2 Mini's architecture to get that same untouched `UD-Q4_K_M` file running at 70+ tok/s on math reasoning, ~50 tok/s on multi-turn agentic coding, and up to 256K context on a single 10 GiB RTX 3080, with output distributions close to a dense FP16 KV oracle.
+Just for fun over the long weekend, I built **TinyLoop**—a casual custom batch-size-1 inference engine tailored specifically to Inkling 2 Mini. Using that same untouched `UD-Q4_K_M` file on the same 10 GiB RTX 3080, it reaches 70+ tok/s on math reasoning, ~50 tok/s on multi-turn agentic coding, and up to 256K context, with output distributions close to a dense FP16 KV oracle.
 
 ---
 
