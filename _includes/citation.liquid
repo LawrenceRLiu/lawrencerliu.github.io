@@ -1,25 +1,41 @@
-<br>
 <hr>
-<br>
 
-If you found this useful, please cite this as:
+<h2 id="citation">Citation</h2>
+
+<p>If you found this useful, please cite it as:</p>
+
+{% assign full_url = site.url | append: page.url %}
+{% assign author_name = site.first_name %}
+{% if site.middle_name %}
+  {% assign author_name = author_name | append: ' ' | append: site.middle_name %}
+{% endif %}
+{% assign author_name = author_name | append: ' ' | append: site.last_name %}
+{% assign cite_slug = page.citation_key | default: page.title | slugify %}
+{% assign cite_year = page.date | date: '%Y' %}
+{% assign cite_month = page.date | date: '%b' %}
+{% assign cite_id = site.last_name | downcase | append: cite_year | append: cite_slug %}
+{% assign howpub = '\url{' | append: full_url | append: '}' %}
+{% if site.title != 'blank' %}
+  {% assign howpub = site.title | append: ', ' | append: howpub %}
+{% endif %}
 
 {% capture citation_quote -%}
-> {{ site.last_name }}, {{ site.first_name }}{% if site.middle_name %} {{ site.middle_name }}{% endif %} ({{ page.date | date: "%b %Y" }}). {{ page.title }}. {% if site.title != 'blank' %}{{ site.title }}. {% endif %}{{ site.url }}.
+> {{ author_name }} ({{ cite_month }} {{ cite_year }}). *{{ page.title }}*. {% if site.title != 'blank' %}{{ site.title }}. {% endif %}{{ full_url }}
 {%- endcapture %}
 {{ citation_quote | markdownify }}
 
-<p>or as a BibTeX entry:</p>
+<p>Or as a BibTeX entry:</p>
 
 {% capture citation_code -%}
 ```bibtex
-@article{ {{- site.last_name | downcase }}{{ page.date | date: "%Y" }}{{ page.title | slugify }},
-  title   = { {{- page.title -}} },
-  author  = { {{- site.last_name }}, {{ site.first_name }}{% if site.middle_name %} {{ site.middle_name }}{% endif -%}},
-  {%- if site.title != 'blank' %}journal = { {{- site.title -}} },{% endif %}
-  year    = { {{- page.date | date: "%Y" -}} },
-  month   = { {{- page.date | date: "%b" -}} },
-  url     = { {{- site.url }}{{ page.url -}} }
+@misc{ {{- cite_id -}},
+  author       = { {{- author_name -}} },
+  title        = { {{- page.title -}} },
+  howpublished = { {{- howpub -}} },
+  year         = { {{- cite_year -}} },
+  month        = { {{- cite_month -}} },
+  url          = { {{- full_url -}} }{% if page.citation_note %},
+  note         = { {{- page.citation_note -}} }{% endif %}
 }
 ```
 {%- endcapture %}
