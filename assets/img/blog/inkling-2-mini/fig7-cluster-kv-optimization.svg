@@ -512,7 +512,7 @@ z
     <text style="font-weight: 700; font-size: 8.3px; font-family: 'DejaVu Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #262522" x="689.546992" y="214.512152" transform="rotate(-0 689.546992 214.512152)">43.8</text>
    </g>
    <g id="text_42">
-    <text style="font-weight: 700; font-size: 10.5px; font-family: 'DejaVu Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #262522" x="475.690065" y="39.896" transform="rotate(-0 475.690065 39.896)">Making ClusterKV fast (16K – 76K)</text>
+    <text style="font-weight: 700; font-size: 10.5px; font-family: 'DejaVu Sans', 'Helvetica', 'Arial', sans-serif; text-anchor: start; fill: #262522" x="475.690065" y="39.896" transform="rotate(-0 475.690065 39.896)">Making TinyClusterKV fast (16K – 76K)</text>
    </g>
   </g>
  </g>

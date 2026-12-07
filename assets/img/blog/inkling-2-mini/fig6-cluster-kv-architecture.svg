@@ -16,7 +16,7 @@
 
   <rect x="0" y="0" width="900" height="370" rx="10" fill="#FAF7F2"/>
 
-  <text x="28" y="34" font-size="14.5" font-weight="700" fill="#262522">ClusterKV — Four-Way Online-Softmax Attention</text>
+  <text x="28" y="34" font-size="14.5" font-weight="700" fill="#262522">TinyClusterKV — Four-Way Online-Softmax Attention</text>
   <text x="28" y="53" font-size="10.5" fill="#6B675E">8 full-attention visits · k = 1024 far tokens · B = 32 (max 64) · C_max = 4096 · 64-slot VRAM LRU</text>
 
   <!-- Query -->

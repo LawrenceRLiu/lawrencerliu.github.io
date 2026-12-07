@@ -63,7 +63,7 @@ z
      <g id="line2d_4"/>
      <g id="text_4">
       <text style="font-size: 8.2px; font-family: 'DejaVu Sans', 'Helvetica', 'Arial', sans-serif; fill: #6b675e" transform="translate(303.074013 237.854879)">Q8_0 +</text>
-      <text style="font-size: 8.2px; font-family: 'DejaVu Sans', 'Helvetica', 'Arial', sans-serif; fill: #6b675e" transform="translate(298.262278 247.697121)">ClusterKV</text>
+      <text style="font-size: 8.2px; font-family: 'DejaVu Sans', 'Helvetica', 'Arial', sans-serif; fill: #6b675e" transform="translate(289.76 247.697121)">TinyClusterKV</text>
      </g>
     </g>
    </g>
