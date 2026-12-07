@@ -34,7 +34,7 @@ ninja.data = [{
         
           title: "TinyLoop: A Custom Inference Engine for Inkling 2 Mini",
         
-        description: "70+ tok/s, 256K context on an RTX 3080, nearly lossless. Building a custom batch-size-1 inference engine for Inkling 2 Mini with a dynamic 2-slab expert cache, ringed DSpark speculative decoding, and position-invariant ClusterKV.",
+        description: "70+ tok/s, 256K context on an RTX 3080, nearly lossless. Building a custom batch-size-1 inference engine for Inkling 2 Mini with a dynamic 2-slab expert cache, ringed DSpark speculative decoding, and position-invariant TinyClusterKV.",
         section: "Posts",
         handler: () => {
           
